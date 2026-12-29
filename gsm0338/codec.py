@@ -29,7 +29,29 @@ class Codec(codecs.Codec):
             }
         )
 
-        self._encoding_map = codecs.make_encoding_map(self._decode_map)
+        # A character may occur in both tables or twice in one table.
+        # Prefer the unescaped form, then the lowest code within that table.
+        self._encoding_map = {}
+        for code in sorted(self._decode_map):
+            self._encoding_map.setdefault(self._decode_map[code], code)
+
+    @classmethod
+    def from_language_ids(cls, *, locking_shift=None, single_shift=None):
+        """Select independent national language tables by their SMS header IDs.
+
+        Missing and reserved IDs use the corresponding default table. Spanish
+        defines only a single shift table (3GPP TS 23.038, section 6.2.1.2.4).
+        """
+        from .national import LOCKING_SHIFT_TABLES, SINGLE_SHIFT_TABLES
+
+        return cls(
+            locking_shift_decode_map=LOCKING_SHIFT_TABLES.get(
+                locking_shift, BASIC_CHARACTER_SET
+            ),
+            single_shift_decode_map=SINGLE_SHIFT_TABLES.get(
+                single_shift, BASIC_CHARACTER_SET_EXTENSION
+            ),
+        )
 
     # noinspection PyShadowingBuiltins
     def encode(self, input, errors="strict"):

@@ -33,6 +33,30 @@ Encode bytes in GSM 03.38:
     b'\x1b(\x1b)'
 
 
+National language tables
+------------------------
+Use ``Codec.from_language_ids`` with the national language identifiers from
+the SMS user data header. A locking shift replaces the main alphabet. A single
+shift replaces the table used for one character after an escape.
+
+    >>> from gsm0338 import Codec
+    >>> turkish = Codec.from_language_ids(locking_shift=1)
+    >>> turkish.encode("Ğ")
+    (b'\x0b', 1)
+    >>> mixed = Codec.from_language_ids(locking_shift=1, single_shift=2)
+    >>> mixed.decode(b'\x0b\x1b\x41\x0b')
+    ('ĞÁĞ', 4)
+
+The IDs are 1 Turkish, 2 Spanish, 3 Portuguese, 4 Bengali, 5 Gujarati,
+6 Hindi, 7 Kannada, 8 Malayalam, 9 Oriya, 10 Punjabi, 11 Tamil, 12 Telugu
+and 13 Urdu. Missing or reserved IDs select the corresponding default table.
+Spanish has no locking shift table and uses the default alphabet.
+
+Encoding prefers the main alphabet when both tables contain a character.
+The codec still expects unpacked data without the header. The registered
+``gsm03.38`` codec always uses the default tables.
+
+
 How it works
 ------------
 The codec implements the encoding and decoding methods in the stateless codecs.Codec class.
@@ -42,6 +66,11 @@ With loading the module the codec get's automatically registered.
 Mapping source
 --------------
 `3GPP TS 23.038 version 15.0.0 Release 15`_
+
+The national tables follow Annex A, with the Kannada, Tamil and Telugu
+code point corrections noted in `Android's GSM alphabet implementation`_.
+
+.. _Android's GSM alphabet implementation: https://android.googlesource.com/platform/frameworks/base/+/dba8a81/telephony/java/com/android/internal/telephony/GsmAlphabet.java
 
 .. _3GPP TS 23.038 version 15.0.0 Release 15: https://www.etsi.org/deliver/etsi_ts/123000_123099/123038/15.00.00_60/ts_123038v150000p.pdf
 
